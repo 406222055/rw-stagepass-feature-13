@@ -1,7 +1,9 @@
 const state = {
   dashboard: null,
   statusFilter: 'all',
-  pendingAction: null
+  pendingAction: null,
+  checkinFilter: '',
+  currentCheckins: []
 };
 
 const money = new Intl.NumberFormat('zh-CN', {
@@ -129,6 +131,7 @@ function renderPerformances() {
       </div>
       <div class="card-actions">
         <button class="primary-btn" data-action="sell" data-id="${item.id}">售票</button>
+        <button class="secondary-btn" data-action="checkin-records" data-id="${item.id}">核销记录</button>
         <button class="secondary-btn" data-action="finish" data-id="${item.id}">结束</button>
         <button class="secondary-btn" data-action="settle" data-id="${item.id}">结算</button>
         <button class="danger-btn" data-action="cancel" data-id="${item.id}">取消</button>
@@ -313,6 +316,71 @@ function openSettleDialog(performance) {
   elements.actionDialog.showModal();
 }
 
+async function openCheckinRecordsDialog(performance) {
+  state.checkinFilter = '';
+  state.currentCheckins = [];
+
+  async function loadCheckins() {
+    const url = state.checkinFilter
+      ? `/api/performances/${performance.id}/checkins?order=${encodeURIComponent(state.checkinFilter)}`
+      : `/api/performances/${performance.id}/checkins`;
+    state.currentCheckins = await request(url);
+    renderCheckinRecords();
+  }
+
+  function renderCheckinRecords() {
+    const records = state.currentCheckins;
+    const totalQty = records.reduce((sum, item) => sum + item.quantity, 0);
+
+    if (!records.length) {
+      elements.dialogBody.querySelector('.checkin-list').innerHTML = `
+        <div class="empty">${state.checkinFilter ? '未找到匹配的核销记录' : '暂无核销记录'}</div>
+      `;
+      elements.dialogBody.querySelector('.checkin-summary').textContent = `共 0 条记录`;
+      return;
+    }
+
+    elements.dialogBody.querySelector('.checkin-list').innerHTML = records.map(item => `
+      <article class="checkin-record">
+        <div class="checkin-time">${formatDateTime(item.checkedAt)}</div>
+        <div class="checkin-info">
+          <div>
+            <strong>${escapeHtml(item.orderCode)}</strong>
+            <span class="checkin-qty">核销 ${item.quantity} 张</span>
+          </div>
+          <div class="checkin-meta">
+            ${escapeHtml(item.buyerName)} · ${escapeHtml(item.ticketTypeName)} · 操作人：${escapeHtml(item.operator)}
+          </div>
+        </div>
+      </article>
+    `).join('');
+
+    elements.dialogBody.querySelector('.checkin-summary').textContent = `共 ${records.length} 条记录，累计核销 ${totalQty} 张`;
+  }
+
+  elements.dialogTitle.textContent = `核销记录 - ${escapeHtml(performance.title)}`;
+  elements.dialogBody.innerHTML = `
+    <div class="dialog-fields">
+      <label>
+        按订单号筛选
+        <input type="text" id="checkinFilterInput" placeholder="输入订单号或核销码" value="${escapeHtml(state.checkinFilter)}" />
+      </label>
+      <div class="checkin-summary"></div>
+      <div class="checkin-list"></div>
+    </div>
+  `;
+  elements.dialogSubmit.style.display = 'none';
+
+  const filterInput = elements.dialogBody.querySelector('#checkinFilterInput');
+  filterInput.addEventListener('input', async (e) => {
+    state.checkinFilter = e.target.value;
+    await loadCheckins();
+  });
+
+  elements.actionDialog.showModal();
+  await loadCheckins();
+}
+
 async function setPerformanceStatus(performanceId, status) {
   await request(`/api/performances/${performanceId}/status`, {
     method: 'PATCH',
@@ -333,6 +401,9 @@ async function handleListClick(event) {
   if (action === 'checkin') {
     openCheckinDialog(findOrder(id));
   }
+  if (action === 'checkin-records') {
+    await openCheckinRecordsDialog(findPerformance(id));
+  }
   if (action === 'settle') {
     openSettleDialog(findPerformance(id));
   }
@@ -351,11 +422,16 @@ async function handleDialogSubmit(event) {
     await state.pendingAction();
     state.pendingAction = null;
     elements.actionDialog.close();
+    elements.dialogSubmit.style.display = '';
     await loadDashboard();
   } catch (error) {
     elements.dialogTitle.textContent = error.message;
   }
 }
+
+elements.actionDialog.addEventListener('close', () => {
+  elements.dialogSubmit.style.display = '';
+});
 
 elements.refreshBtn.addEventListener('click', loadDashboard);
 elements.performanceForm.addEventListener('submit', handlePerformanceSubmit);

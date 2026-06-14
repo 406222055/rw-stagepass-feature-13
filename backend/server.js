@@ -15,6 +15,7 @@ const defaultStore = {
   ],
   performances: [],
   orders: [],
+  checkins: [],
   settlements: []
 };
 
@@ -303,10 +304,49 @@ function checkInOrder(store, orderId, payload) {
   ticketType.checkedIn += quantity;
   performance.updatedAt = new Date().toISOString();
 
-  if (payload.operator) {
-    order.lastOperator = String(payload.operator).trim();
-  }
+  const operator = String(payload.operator || '').trim() || '前台';
+  order.lastOperator = operator;
+
+  const checkin = {
+    id: `chk-${randomUUID()}`,
+    orderId: order.id,
+    performanceId: order.performanceId,
+    quantity,
+    checkedAt: new Date().toISOString(),
+    operator
+  };
+  store.checkins.push(checkin);
+
   return order;
+}
+
+function getPerformanceCheckins(store, performanceId, orderFilter) {
+  const performance = store.performances.find(item => item.id === performanceId);
+  if (!performance) {
+    throw new Error('场次不存在');
+  }
+
+  let checkins = store.checkins.filter(item => item.performanceId === performanceId);
+
+  if (orderFilter && orderFilter.trim()) {
+    const filter = orderFilter.trim().toLowerCase();
+    checkins = checkins.filter(item => {
+      const order = store.orders.find(o => o.id === item.orderId);
+      return order && (order.id.toLowerCase().includes(filter) || order.checkCode.toLowerCase().includes(filter));
+    });
+  }
+
+  checkins = checkins.sort((a, b) => new Date(b.checkedAt) - new Date(a.checkedAt));
+
+  return checkins.map(item => {
+    const order = store.orders.find(o => o.id === item.orderId);
+    return {
+      ...item,
+      orderCode: order?.checkCode || '',
+      buyerName: order?.buyerName || '',
+      ticketTypeName: performance.ticketTypes.find(t => t.id === order?.ticketTypeId)?.name || ''
+    };
+  });
 }
 
 function updatePerformanceStatus(store, performanceId, payload) {
@@ -437,6 +477,14 @@ async function handleApi(req, res) {
       const settlement = settlePerformance(store, settleMatch[1], payload);
       writeStore(store);
       sendJson(res, 201, settlement);
+      return;
+    }
+
+    const checkinsMatch = url.pathname.match(/^\/api\/performances\/([^/]+)\/checkins$/);
+    if (req.method === 'GET' && checkinsMatch) {
+      const orderFilter = url.searchParams.get('order');
+      const checkins = getPerformanceCheckins(store, checkinsMatch[1], orderFilter);
+      sendJson(res, 200, checkins);
       return;
     }
 

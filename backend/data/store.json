@@ -40,7 +40,7 @@
       "settlementStatus": "open",
       "notes": "需要 2 支手持麦和基础灯光。",
       "createdAt": "2026-06-12T09:00:00.000Z",
-      "updatedAt": "2026-06-12T09:00:00.000Z",
+      "updatedAt": "2026-06-14T08:03:52.152Z",
       "ticketTypes": [
         {
           "id": "tic-demo-001-a",
@@ -56,7 +56,7 @@
           "price": 128,
           "total": 80,
           "sold": 12,
-          "checkedIn": 0
+          "checkedIn": 1
         }
       ]
     },
@@ -110,11 +110,61 @@
       "buyerPhone": "13900002002",
       "channel": "小程序",
       "quantity": 2,
-      "checkedIn": 0,
+      "checkedIn": 1,
       "amount": 256,
       "status": "paid",
       "checkCode": "SP-2402",
-      "createdAt": "2026-06-12T12:10:00.000Z"
+      "createdAt": "2026-06-12T12:10:00.000Z",
+      "lastOperator": "测试员"
+    },
+    {
+      "id": "ord-demo-003",
+      "performanceId": "per-demo-001",
+      "ticketTypeId": "tic-demo-001-b",
+      "buyerName": "孙明远",
+      "buyerPhone": "13900002003",
+      "channel": "合作方",
+      "quantity": 5,
+      "checkedIn": 3,
+      "amount": 640,
+      "status": "paid",
+      "checkCode": "SP-2403",
+      "createdAt": "2026-06-12T13:20:00.000Z",
+      "lastOperator": "李静"
+    }
+  ],
+  "checkins": [
+    {
+      "id": "chk-demo-001",
+      "orderId": "ord-demo-001",
+      "performanceId": "per-demo-001",
+      "quantity": 4,
+      "checkedAt": "2026-06-20T19:25:00.000Z",
+      "operator": "王磊"
+    },
+    {
+      "id": "chk-demo-002",
+      "orderId": "ord-demo-003",
+      "performanceId": "per-demo-001",
+      "quantity": 2,
+      "checkedAt": "2026-06-20T19:28:00.000Z",
+      "operator": "李静"
+    },
+    {
+      "id": "chk-demo-003",
+      "orderId": "ord-demo-003",
+      "performanceId": "per-demo-001",
+      "quantity": 1,
+      "checkedAt": "2026-06-20T19:45:00.000Z",
+      "operator": "李静"
+    },
+    {
+      "id": "chk-1fb38134-e107-442a-99ba-98489098d03e",
+      "orderId": "ord-demo-002",
+      "performanceId": "per-demo-001",
+      "quantity": 1,
+      "checkedAt": "2026-06-14T08:03:52.152Z",
+      "operator": "测试员"
     }
   ],
   "settlements": []
